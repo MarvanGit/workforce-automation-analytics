@@ -1,59 +1,65 @@
 # Architecture
 
-## Core Principle
+## System Boundary
 
-Google Sheets is the external input source for availability data. PostgreSQL is the validated operational source of truth used by the API, analytics, and scheduler.
-
-The scheduling engine should not read directly from Google Sheets. It receives normalized input assembled by the backend from validated database records.
-
-## System View
+Google Sheets is an external availability input. PostgreSQL is the validated operational source of truth. The scheduler never reads a sheet directly; it only consumes normalized availability, absence, and demand records from the database.
 
 ```mermaid
 flowchart LR
-    Sheets[Google Sheets Availability Table] --> SheetsAPI[Google Sheets API]
-    SheetsAPI --> Importer[Backend Import Service]
-    Importer --> Validator[Validation and Mapping Layer]
-    Validator --> DB[(PostgreSQL)]
+    Sheets["Google Sheets"] --> SheetsAPI["Google Sheets API"]
+    SheetsAPI --> Preview["Import preview and validation"]
+    Preview --> DB[(PostgreSQL)]
 
-    Angular[Angular Dashboard] --> API[FastAPI REST API]
+    Browser["Browser"] --> Web["Angular on Nginx"]
+    Web --> API["FastAPI REST API"]
     API --> DB
-    API --> Redis[(Redis)]
-    API --> Celery[Celery Workers]
+    API --> Analysis["Availability analytics"]
+    API --> Scheduler["Deterministic scheduler"]
+    Scheduler --> DB
 
-    Celery --> SyncTask[Google Sheets Sync Task]
-    SyncTask --> SheetsAPI
-
-    Celery --> Solver[OR-Tools Scheduling Engine]
-    Solver --> DB
-
-    API --> Analytics[Analytics Services]
-    Analytics --> DB
+    Worker["Celery worker"] --> Redis[(Redis)]
 ```
+
+## Runtime Services
+
+- `migrate`: one-shot Alembic migration job; API and worker wait for it to succeed.
+- `backend`: FastAPI HTTP service and synchronous scheduling workflows.
+- `frontend`: production Angular bundle served by Nginx; `/api` is proxied to the backend.
+- `postgres`: operational data store.
+- `redis`: Celery broker and result backend.
+- `worker`: background-task foundation with a health task.
 
 ## Backend Boundaries
 
-- `api`: HTTP routes and request/response boundaries.
-- `schemas`: Pydantic input/output contracts.
-- `services`: Application use cases and orchestration.
-- `repositories`: Database access abstractions.
-- `integrations`: External systems such as Google Sheets.
-- `scheduling`: OR-Tools input building, constraints, objectives, solving, and result mapping.
-- `workers`: Celery configuration and background tasks.
-- `db`: SQLAlchemy models, sessions, and migrations.
+- `api`: HTTP routing, validation errors, and response contracts.
+- `schemas`: Pydantic request and response models.
+- `services`: imports, queries, analytics, scheduling, and persistence use cases.
+- `integrations`: external clients such as Google Sheets.
+- `workers`: Celery configuration and tasks.
+- `db`: SQLAlchemy models, sessions, and Alembic migrations.
+
+## Scheduling Rules
+
+The current scheduler is deterministic and explainable. It:
+
+- requires availability to cover the full shift, including overnight windows;
+- excludes employees with an overlapping absence;
+- prevents more than one assignment per employee per day;
+- chooses the least-assigned eligible employee first to spread work across the week;
+- emits explicit understaffing warnings when demand cannot be filled.
+
+Schedule preview is side-effect free. Saving a run persists a snapshot of the generated assignments.
 
 ## Primary Domains
 
 - Employees
 - Availability records
-- Absences, including vacations and sick leave
+- Absences
 - Shift templates
 - Shift demand
 - Scheduling runs
 - Scheduled shifts
 
-Deferred domains:
+## Security Boundary
 
-- Google Sheet source management
-- Import history and detailed validation reporting
-- Advanced scheduling diagnostics
-- Workload history and analytics
+Compose ports bind to localhost. Secrets are supplied through environment variables and the Google credential is mounted read-only. Public deployment requires TLS and authentication at an upstream proxy or in the application.

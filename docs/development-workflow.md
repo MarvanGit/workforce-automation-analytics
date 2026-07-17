@@ -1,102 +1,57 @@
 # Development Workflow
 
-## Branch Strategy
+## Branches
 
-`main` contains stable baseline documentation and completed work. Each implementation phase should be developed on its own branch and merged back through a pull request.
+Keep `main` releasable and use short-lived branches named for the change type:
 
-Recommended first branch:
+- `feature/<scope>` for user-facing capabilities
+- `fix/<scope>` for defects
+- `refactor/<scope>` for behavior-preserving restructuring
+- `docs/<scope>` for documentation-only work
+- `chore/<scope>` for tooling and maintenance
 
-```text
-phase-1-project-foundation
+Prefer focused commits that describe one coherent outcome. Run the checks for the touched area before committing, then run the complete suite before pushing.
+
+## Local Checks
+
+Backend:
+
+```powershell
+Push-Location apps/backend
+uv sync --frozen --group dev
+uv run --frozen --group dev ruff check app tests
+uv run --frozen --group dev pytest
+Pop-Location
 ```
 
-## Phases
+Frontend:
 
-### Phase 1: Project Foundation
+```powershell
+Push-Location apps/frontend
+npm ci
+npm run build
+npm test
+Pop-Location
+```
 
-- FastAPI backend shell.
-- Angular frontend shell.
-- PostgreSQL and Redis services.
-- Celery worker entrypoint.
-- Docker Compose setup.
-- Initial CI checks.
+Infrastructure:
 
-### Phase 2: Core Data Model
+```powershell
+docker compose --env-file .env -f infra/docker-compose.yml config --quiet
+```
 
-- Employees.
-- Availability.
-- Vacation and sick leave.
-- Shift demand.
-- Scheduling runs and generated shifts.
+## Google Sheets Smoke Test
 
-### Phase 3: Google Sheets Integration
-
-- Service account authentication.
-- Sheet reader.
-- Parser and mapper.
-- Basic import validation.
-- Persist valid availability and absence records.
-
-### Phase 4: Scheduling Engine
-
-- OR-Tools input model.
-- Hard constraints.
-- Soft constraints.
-- Fairness objectives.
-- Result persistence.
-
-### Phase 5: Analytics Dashboard
-
-- Workload analysis.
-- Availability overview.
-- Shift coverage.
-- Weekly generated schedule.
-
-### Phase 6: Testing and CI Hardening
-
-- Backend tests with pytest.
-- Scheduling-engine tests.
-- Playwright end-to-end tests.
-- GitHub Actions workflows.
-
-## Local Google Sheets Smoke Test
-
-This test verifies the Docker backend can read availability from Google Sheets and store it in PostgreSQL.
-
-Keep the local credentials file out of Git. The `.env` value should point to the host machine path:
+Keep the credential file outside Git and point `.env` to its host path:
 
 ```env
-GOOGLE_APPLICATION_CREDENTIALS=D:/path/to/google-credentials.local.json
+GOOGLE_APPLICATION_CREDENTIALS=D:/secure/path/google-credentials.json
 ```
 
-Start the backend with the Google Sheets override:
+Start the integration-enabled stack:
 
 ```powershell
-docker compose --env-file .env -f infra/docker-compose.yml -f infra/docker-compose.google-sheets.yml up -d --build backend
+docker compose --env-file .env -f infra/docker-compose.yml -f infra/docker-compose.google-sheets.yml up -d --build
 ```
 
-Run migrations:
-
-```powershell
-docker compose --env-file .env -f infra/docker-compose.yml -f infra/docker-compose.google-sheets.yml exec backend alembic upgrade head
-```
-
-Preview the sheet before importing:
-
-```powershell
-$weekStart = "2026-06-01"
-Invoke-RestMethod -Method Get -Uri "http://localhost:8000/api/v1/google-sheets/availability/preview?week_start=$weekStart" | ConvertTo-Json -Depth 10
-```
-
-Import the sheet when the preview has no errors:
-
-```powershell
-Invoke-RestMethod -Method Post -Uri "http://localhost:8000/api/v1/google-sheets/availability/import?week_start=$weekStart" | ConvertTo-Json -Depth 10
-```
-
-Check stored data:
-
-```powershell
-Invoke-RestMethod -Method Get -Uri "http://localhost:8000/api/v1/employees" | ConvertTo-Json -Depth 10
-Invoke-RestMethod -Method Get -Uri "http://localhost:8000/api/v1/availability?week_start=$weekStart" | ConvertTo-Json -Depth 10
-```
+The `migrate` service applies migrations automatically. Preview the sheet in the Imports page or call the preview endpoint before importing. The complete API workflow is covered by [scheduling-workflow-smoke-test.md](scheduling-workflow-smoke-test.md).

@@ -1,7 +1,7 @@
 node_modules/
-.angular/
 dist/
+.angular/
 coverage/
-.env
+.env*
+*.log
 npm-debug.log*
-

@@ -16,17 +16,13 @@ read saved schedule run
 
 ## Prerequisites
 
-Start the Docker backend with the Google Sheets override:
+Start the stack with the Google Sheets override:
 
 ```powershell
-docker compose --env-file .env -f infra/docker-compose.yml -f infra/docker-compose.google-sheets.yml up -d --build backend
+docker compose --env-file .env -f infra/docker-compose.yml -f infra/docker-compose.google-sheets.yml up -d --build
 ```
 
-Run migrations:
-
-```powershell
-docker compose --env-file .env -f infra/docker-compose.yml -f infra/docker-compose.google-sheets.yml exec backend alembic upgrade head
-```
+The one-shot `migrate` service applies migrations before the backend starts.
 
 Your `.env` file must contain the Google Sheets values:
 
