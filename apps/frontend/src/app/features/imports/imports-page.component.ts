@@ -3,8 +3,11 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { apiErrorMessage } from '../../core/api/api-error-message';
+import { currentWeekStart, weekStartForDate } from '../../core/dates/planning-week';
 import {
   AvailabilityDaySummary,
+  AvailabilityImportResponse,
+  AvailabilityPreviewResponse,
   EmployeeResponse,
   SchedulingApiService
 } from '../../core/api/scheduling-api.service';
@@ -18,9 +21,11 @@ import {
 export class ImportsPageComponent implements OnInit {
   private readonly schedulingApi = inject(SchedulingApiService);
 
-  weekStart = '2026-06-08';
+  weekStart = currentWeekStart();
   employees: EmployeeResponse[] = [];
   availabilityDays: AvailabilityDaySummary[] = [];
+  preview: AvailabilityPreviewResponse | null = null;
+  importResult: AvailabilityImportResponse | null = null;
   isLoading = false;
   message = 'Ready';
   errorMessage = '';
@@ -39,6 +44,19 @@ export class ImportsPageComponent implements OnInit {
 
   get importButtonText(): string {
     return this.isLoading ? 'Importing' : 'Import';
+  }
+
+  get previewButtonText(): string {
+    return this.isLoading ? 'Checking' : 'Preview';
+  }
+
+  get canImport(): boolean {
+    return (
+      !this.isLoading &&
+      this.preview !== null &&
+      this.preview.error_count === 0 &&
+      this.preview.row_count > 0
+    );
   }
 
   get totalAvailableEmployees(): number {
@@ -63,9 +81,22 @@ export class ImportsPageComponent implements OnInit {
 
   async importAvailability(): Promise<void> {
     await this.runAction('Availability imported', async () => {
-      await this.schedulingApi.importAvailability(this.weekStart);
+      this.importResult = await this.schedulingApi.importAvailability(this.weekStart);
       await this.loadPageData();
     });
+  }
+
+  async previewAvailability(): Promise<void> {
+    await this.runAction('Sheet preview loaded', async () => {
+      this.preview = await this.schedulingApi.previewAvailability(this.weekStart);
+      this.importResult = null;
+    });
+  }
+
+  changeWeekStart(value: string): void {
+    this.weekStart = weekStartForDate(value);
+    this.preview = null;
+    this.importResult = null;
   }
 
   private async loadPageData(): Promise<void> {

@@ -8,7 +8,12 @@
     <div class="feature-actions">
       <label class="feature-label">
         Week
-        <input class="feature-input" type="date" [(ngModel)]="weekStart" />
+        <input
+          class="feature-input"
+          type="date"
+          [ngModel]="weekStart"
+          (ngModelChange)="changeWeekStart($event)"
+        />
       </label>
       <button
         type="button"
@@ -20,9 +25,17 @@
       </button>
       <button
         type="button"
+        class="feature-button secondary"
+        (click)="previewAvailability()"
+        [disabled]="isLoading || weekStart === ''"
+      >
+        {{ previewButtonText }}
+      </button>
+      <button
+        type="button"
         class="feature-button"
         (click)="importAvailability()"
-        [disabled]="isLoading || weekStart === ''"
+        [disabled]="!canImport"
       >
         {{ importButtonText }}
       </button>
@@ -45,7 +58,65 @@
       <p class="feature-card-value">{{ totalAvailableEmployees }}</p>
       <p class="feature-card-note">Available day entries</p>
     </article>
+
+    <article class="feature-card">
+      <p class="feature-card-label">Preview Rows</p>
+      <p class="feature-card-value">{{ preview?.row_count || 0 }}</p>
+      <p class="feature-card-note">Validated sheet entries</p>
+    </article>
+
+    <article class="feature-card">
+      <p class="feature-card-label">Validation</p>
+      <p class="feature-card-value">{{ preview?.error_count || 0 }}</p>
+      <p class="feature-card-note">Errors to resolve</p>
+    </article>
   </div>
+
+  <div class="feature-warning-list" *ngIf="preview?.errors?.length">
+    <p *ngFor="let error of preview?.errors">
+      Row {{ error.row_number }}, {{ error.field }}: {{ error.message }}
+    </p>
+  </div>
+
+  <span class="feature-status" *ngIf="importResult">
+    Imported {{ importResult.imported_employee_count }} employees and
+    {{ importResult.imported_availability_count }} availability entries.
+  </span>
+
+  <section class="feature-panel" *ngIf="preview">
+    <div class="feature-panel-header">
+      <div>
+        <h3>Sheet Preview</h3>
+        <p>Review and validate before importing</p>
+      </div>
+    </div>
+
+    <div class="feature-table-wrap">
+      <table class="feature-table">
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Day</th>
+            <th>Availability</th>
+            <th>Window</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of preview?.rows">
+            <td>{{ row.employee_code }} - {{ row.employee_name || 'Unnamed' }}</td>
+            <td>{{ row.weekday | titlecase }} · {{ row.work_date }}</td>
+            <td>{{ row.availability_type | titlecase }}</td>
+            <td>
+              {{ row.start_time && row.end_time ? row.start_time + '–' + row.end_time : '—' }}
+            </td>
+          </tr>
+          <tr *ngIf="preview.row_count === 0">
+            <td colspan="4">No valid availability rows found.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 
   <section class="feature-panel">
     <div class="feature-panel-header">

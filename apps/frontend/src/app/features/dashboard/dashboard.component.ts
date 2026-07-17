@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { apiErrorMessage } from '../../core/api/api-error-message';
+import { currentWeekStart, weekStartForDate } from '../../core/dates/planning-week';
 import {
   AvailabilityDaySummary,
   EmployeeResponse,
@@ -23,7 +24,7 @@ import {
 export class DashboardComponent implements OnInit {
   private readonly schedulingApi = inject(SchedulingApiService);
 
-  weekStart = '2026-06-08';
+  weekStart = currentWeekStart();
   employees: EmployeeResponse[] = [];
   availabilityDays: AvailabilityDaySummary[] = [];
   shiftTemplates: ShiftTemplateResponse[] = [];
@@ -116,7 +117,7 @@ export class DashboardComponent implements OnInit {
   }
 
   async changeWeekStart(value: string): Promise<void> {
-    this.weekStart = value;
+    this.weekStart = weekStartForDate(value);
     await this.refreshDashboard();
   }
 

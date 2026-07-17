@@ -24,6 +24,35 @@ export interface AvailabilityDaySummary {
   available_hours: number;
 }
 
+export interface AvailabilityPreviewRow {
+  row_number: number;
+  employee_code: string;
+  employee_name: string | null;
+  weekday: string;
+  work_date: string;
+  start_time: string | null;
+  end_time: string | null;
+  availability_type: 'available' | 'unavailable';
+}
+
+export interface AvailabilityPreviewError {
+  row_number: number;
+  field: string;
+  message: string;
+}
+
+export interface AvailabilityPreviewResponse {
+  rows: AvailabilityPreviewRow[];
+  errors: AvailabilityPreviewError[];
+  row_count: number;
+  error_count: number;
+}
+
+export interface AvailabilityImportResponse {
+  imported_employee_count: number;
+  imported_availability_count: number;
+}
+
 export interface ShiftTemplateResponse {
   id: string;
   name: string;
@@ -178,8 +207,17 @@ export class SchedulingApiService {
     await this.delete(`/shift-demand/${demandId}`);
   }
 
-  async importAvailability(weekStart: string): Promise<void> {
-    await this.post(`/google-sheets/availability/import?week_start=${weekStart}`, {});
+  async previewAvailability(weekStart: string): Promise<AvailabilityPreviewResponse> {
+    return this.get<AvailabilityPreviewResponse>(
+      `/google-sheets/availability/preview?week_start=${weekStart}`
+    );
+  }
+
+  async importAvailability(weekStart: string): Promise<AvailabilityImportResponse> {
+    return this.post<AvailabilityImportResponse>(
+      `/google-sheets/availability/import?week_start=${weekStart}`,
+      {}
+    );
   }
 
   async previewSchedule(weekStart: string): Promise<SchedulePreviewResponse> {

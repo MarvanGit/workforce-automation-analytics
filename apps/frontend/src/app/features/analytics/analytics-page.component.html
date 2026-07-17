@@ -8,7 +8,12 @@
     <div class="feature-actions">
       <label class="feature-label">
         Week
-        <input class="feature-input" type="date" [(ngModel)]="weekStart" />
+        <input
+          class="feature-input"
+          type="date"
+          [ngModel]="weekStart"
+          (ngModelChange)="changeWeekStart($event)"
+        />
       </label>
       <button
         type="button"

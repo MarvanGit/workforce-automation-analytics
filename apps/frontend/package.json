@@ -6,7 +6,7 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
-    "test": "ng test --watch=false --browsers=ChromeHeadless"
+    "test": "ng test --watch=false --browsers=ChromeHeadlessCI"
   },
   "dependencies": {
     "@angular/animations": "^20.0.0",
@@ -34,4 +34,3 @@
     "typescript": "~5.8.0"
   }
 }
-

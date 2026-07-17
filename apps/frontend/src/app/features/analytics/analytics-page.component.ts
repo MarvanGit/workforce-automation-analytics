@@ -3,6 +3,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { apiErrorMessage } from '../../core/api/api-error-message';
+import { currentWeekStart, weekStartForDate } from '../../core/dates/planning-week';
 import {
   AvailabilityDaySummary,
   EmployeeResponse,
@@ -20,7 +21,7 @@ import {
 export class AnalyticsPageComponent implements OnInit {
   private readonly schedulingApi = inject(SchedulingApiService);
 
-  weekStart = '2026-06-08';
+  weekStart = currentWeekStart();
   employees: EmployeeResponse[] = [];
   availabilityDays: AvailabilityDaySummary[] = [];
   shiftDemand: ShiftDemandResponse[] = [];
@@ -108,5 +109,9 @@ export class AnalyticsPageComponent implements OnInit {
     } finally {
       this.isLoading = false;
     }
+  }
+
+  changeWeekStart(value: string): void {
+    this.weekStart = weekStartForDate(value);
   }
 }

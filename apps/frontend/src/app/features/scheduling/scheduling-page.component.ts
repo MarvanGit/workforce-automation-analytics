@@ -3,6 +3,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { apiErrorMessage } from '../../core/api/api-error-message';
+import { buildPlanningWeek, currentWeekStart, weekStartForDate } from '../../core/dates/planning-week';
 import {
   SavedScheduleRunResponse,
   SchedulePreviewResponse,
@@ -12,11 +13,6 @@ import {
   ShiftDemandResponse,
   ShiftTemplateResponse
 } from '../../core/api/scheduling-api.service';
-
-interface WeekDay {
-  name: string;
-  date: string;
-}
 
 interface ScheduleBoardDay {
   name: string;
@@ -32,17 +28,8 @@ interface ScheduleBoardDay {
 })
 export class SchedulingPageComponent implements OnInit {
   private readonly schedulingApi = inject(SchedulingApiService);
-  private readonly weekdayNames = [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday'
-  ];
-
-  weekStart = '2026-06-08';
-  weekDays = this.buildWeekDays(this.weekStart);
+  weekStart = currentWeekStart();
+  weekDays = buildPlanningWeek(this.weekStart);
   shiftName = 'Morning';
   shiftStart = '09:00';
   shiftEnd = '17:00';
@@ -218,8 +205,8 @@ export class SchedulingPageComponent implements OnInit {
   }
 
   changeWeekStart(value: string): void {
-    this.weekStart = value;
-    this.weekDays = this.buildWeekDays(value);
+    this.weekStart = weekStartForDate(value);
+    this.weekDays = buildPlanningWeek(this.weekStart);
     this.selectedDemandDate = this.weekDays[0]?.date || '';
     this.schedulePreview = null;
     this.selectedRun = null;
@@ -293,40 +280,4 @@ export class SchedulingPageComponent implements OnInit {
     return shifts;
   }
 
-  private buildWeekDays(weekStart: string): WeekDay[] {
-    const days: WeekDay[] = [];
-
-    if (weekStart === '') {
-      return days;
-    }
-
-    for (let index = 0; index < this.weekdayNames.length; index++) {
-      days.push({
-        name: this.weekdayNames[index],
-        date: this.addDays(weekStart, index)
-      });
-    }
-
-    return days;
-  }
-
-  private addDays(dateText: string, daysToAdd: number): string {
-    const parts = dateText.split('-');
-    const year = Number(parts[0]);
-    const month = Number(parts[1]) - 1;
-    const day = Number(parts[2]);
-    const date = new Date(year, month, day);
-
-    date.setDate(date.getDate() + daysToAdd);
-
-    return this.dateText(date);
-  }
-
-  private dateText(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
-  }
 }
