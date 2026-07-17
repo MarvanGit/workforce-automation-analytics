@@ -187,7 +187,31 @@ def _availability_covers_shift(
     if availability_start is None or availability_end is None:
         return False
 
-    return availability_start <= shift_start and availability_end >= shift_end
+    availability_start_minutes = _minutes_since_midnight(availability_start)
+    availability_end_minutes = _window_end_minutes(
+        availability_start_minutes,
+        availability_end,
+    )
+    shift_start_minutes = _minutes_since_midnight(shift_start)
+    shift_end_minutes = _window_end_minutes(shift_start_minutes, shift_end)
+
+    return (
+        availability_start_minutes <= shift_start_minutes
+        and availability_end_minutes >= shift_end_minutes
+    )
+
+
+def _minutes_since_midnight(value: time) -> int:
+    return (value.hour * 60) + value.minute
+
+
+def _window_end_minutes(start_minutes: int, end_time: time) -> int:
+    end_minutes = _minutes_since_midnight(end_time)
+
+    if end_minutes < start_minutes:
+        end_minutes += 24 * 60
+
+    return end_minutes
 
 
 def _missing_staff_warning(

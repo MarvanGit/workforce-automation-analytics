@@ -113,4 +113,8 @@ def _available_hours(start_time: time | None, end_time: time | None) -> float:
 
     start_datetime = datetime.combine(date.today(), start_time)
     end_datetime = datetime.combine(date.today(), end_time)
+
+    if end_datetime < start_datetime:
+        end_datetime += timedelta(days=1)
+
     return (end_datetime - start_datetime).total_seconds() / 3600

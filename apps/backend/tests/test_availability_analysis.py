@@ -85,3 +85,24 @@ def test_summarize_week_availability_returns_empty_days() -> None:
     assert summary.days[0].unavailable_employee_count == 0
     assert summary.days[0].available_hours == 0
     assert summary.employees == []
+
+
+def test_summarize_week_availability_counts_overnight_hours() -> None:
+    rows = [
+        AvailabilityListItem(
+            id="availability-1",
+            employee_id="employee-1",
+            employee_code="E001",
+            employee_name="Sara Ahmed",
+            work_date=date(2026, 6, 8),
+            start_time=time(18, 0),
+            end_time=time(2, 0),
+            availability_type=AvailabilityType.AVAILABLE,
+            notes=None,
+        )
+    ]
+
+    summary = summarize_week_availability(rows, week_start=date(2026, 6, 8))
+
+    assert summary.days[0].available_hours == 8
+    assert summary.employees[0].available_hours == 8

@@ -103,11 +103,14 @@ def test_parse_weekly_availability_sheet_reports_bad_day_cells_when_employee_cod
     assert {(error.field, error.row_number) for error in preview.errors} == {
         ("monday", 2),
         ("tuesday", 2),
-        ("wednesday", 2),
         ("saturday", 2),
     }
-    assert len(preview.rows) == 2
-    assert {row.weekday for row in preview.rows} == {"thursday", "friday"}
+    assert len(preview.rows) == 3
+    assert {row.weekday for row in preview.rows} == {"wednesday", "thursday", "friday"}
+
+    overnight = next(row for row in preview.rows if row.weekday == "wednesday")
+    assert overnight.start_time == time(18, 0)
+    assert overnight.end_time == time(9, 0)
 
 
 def test_parse_weekly_availability_sheet_ignores_empty_rows() -> None:

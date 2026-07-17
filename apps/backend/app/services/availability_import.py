@@ -143,7 +143,7 @@ def _parse_day_cell(value: str) -> tuple[time | None, time | None, AvailabilityT
 
     if start_time is None or end_time is None:
         return None
-    if start_time >= end_time:
+    if start_time == end_time:
         return None
 
     return start_time, end_time, AvailabilityType.AVAILABLE

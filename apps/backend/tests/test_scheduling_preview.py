@@ -85,6 +85,54 @@ def test_build_schedule_preview_requires_full_shift_availability() -> None:
     assert shift.missing_employee_count == 1
 
 
+def test_build_schedule_preview_assigns_overnight_availability() -> None:
+    availability_rows = [
+        _availability("employee-1", "E001", "Sara Ahmed", time(18, 0), time(8, 0)),
+    ]
+    demand_rows = [
+        _demand(
+            shift_template_name="Night",
+            shift_start_time=time(22, 0),
+            shift_end_time=time(6, 0),
+        )
+    ]
+
+    preview = build_schedule_preview(
+        week_start=date(2026, 6, 8),
+        availability_rows=availability_rows,
+        absence_rows=[],
+        demand_rows=demand_rows,
+    )
+
+    assert [
+        employee.employee_code for employee in preview.shifts[0].assigned_employees
+    ] == ["E001"]
+    assert preview.shifts[0].missing_employee_count == 0
+
+
+def test_build_schedule_preview_rejects_partial_overnight_availability() -> None:
+    availability_rows = [
+        _availability("employee-1", "E001", "Sara Ahmed", time(22, 0), time(2, 0)),
+    ]
+    demand_rows = [
+        _demand(
+            shift_template_name="Night",
+            shift_start_time=time(22, 0),
+            shift_end_time=time(6, 0),
+        )
+    ]
+
+    preview = build_schedule_preview(
+        week_start=date(2026, 6, 8),
+        availability_rows=availability_rows,
+        absence_rows=[],
+        demand_rows=demand_rows,
+    )
+
+    assert preview.shifts[0].assigned_employees == []
+    assert preview.shifts[0].missing_employee_count == 1
+
+
 def test_build_schedule_preview_does_not_double_assign_same_day() -> None:
     availability_rows = [
         _availability("employee-1", "E001", "Sara Ahmed", time(9, 0), time(20, 0)),
